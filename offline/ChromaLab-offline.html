@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ChromaLab · ห้องทดลองทฤษฎีสี (Offline)</title>
+<style>
+  /* ============ ChromaLab · Offline single-file build ============ */
+  :root{
+    --ink:#121212; --ink-soft:#1a1a1a; --panel:#1e1e1e; --panel-soft:#252525;
+    --edge:#333333; --text:#e8e8e8; --muted:#9a9a9a; --muted2:#6b6b6b;
+    --trans: background-color .45s cubic-bezier(.4,0,.2,1), color .45s cubic-bezier(.4,0,.2,1),
+             border-color .45s cubic-bezier(.4,0,.2,1), box-shadow .45s cubic-bezier(.4,0,.2,1);
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0; background:var(--ink); color:var(--text);
+    font-family:"Noto Sans Thai","IBM Plex Sans Thai",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased; display:flex; flex-direction:column; min-height:100vh;
+  }
+  .trans{transition:var(--trans);}
+  .mono{font-family:ui-monospace,"DejaVu Sans Mono",Menlo,Consolas,monospace;}
+
+  /* ---------- Header ---------- */
+  header{border-bottom:1px solid rgba(51,51,51,.7); background:rgba(26,26,26,.8);}
+  .head-in{max-width:1600px; margin:0 auto; display:flex; align-items:center; justify-content:space-between;
+           gap:16px; padding:16px 24px;}
+  .brand{display:flex; align-items:center; gap:12px;}
+  .logo{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;
+        background:linear-gradient(135deg,#f43f5e,#a855f7,#34d399);
+        box-shadow:0 8px 20px -6px rgba(88,28,135,.5); font-size:22px;}
+  .brand h1{margin:0;font-size:20px;font-weight:700;letter-spacing:-.01em;color:#fff;}
+  .brand h1 span{margin-left:8px;font-size:14px;font-weight:400;color:var(--muted);}
+  .brand p{margin:2px 0 0;font-size:12px;color:var(--muted2);}
+  .head-mid{flex:1;text-align:center;font-size:14px;font-weight:500;color:#cfcfcf;}
+  .head-chip{display:flex;align-items:center;gap:8px;border:1px solid var(--edge);background:var(--panel);
+             border-radius:9999px;padding:8px 16px;font-size:12px;color:var(--muted);white-space:nowrap;}
+  .head-chip .dot{width:8px;height:8px;border-radius:9999px;background:#34d399;}
+
+  /* ---------- Layout ---------- */
+  main{max-width:1600px;width:100%;margin:0 auto;flex:1;display:flex;gap:24px;padding:24px;}
+  .tools{width:420px;flex:0 0 auto;display:flex;flex-direction:column;border:1px solid var(--edge);
+         background:var(--panel);border-radius:16px;overflow:hidden;}
+  .tools-head{border-bottom:1px solid rgba(51,51,51,.7);padding:12px 20px;}
+  .tools-head h2{margin:0;font-size:14px;font-weight:700;color:#fff;}
+  .tools-head p{margin:2px 0 0;font-size:11px;color:var(--muted2);}
+  .tools-body{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:24px;}
+  .preview{flex:1;border:1px solid var(--edge);background:var(--ink-soft);border-radius:16px;overflow:hidden;
+           display:flex;flex-direction:column;}
+  .preview-body{flex:1;overflow-y:auto;padding:28px;display:flex;flex-direction:column;gap:24px;}
+
+  /* Scrollbars */
+  .tools-body::-webkit-scrollbar,.preview-body::-webkit-scrollbar{width:8px;}
+  .tools-body::-webkit-scrollbar-thumb,.preview-body::-webkit-scrollbar-thumb{background:#3a3a3a;border-radius:9999px;}
+
+  /* ---------- Section titles ---------- */
+  .sec-title{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px;}
+  .sec-ic{width:28px;height:28px;flex:0 0 auto;border-radius:8px;background:var(--panel-soft);
+          display:grid;place-items:center;color:#34d399;font-size:15px;}
+  .sec-title h3{margin:0;font-size:14px;font-weight:700;color:#fff;}
+  .sec-title p{margin:1px 0 0;font-size:11px;color:var(--muted2);}
+  .divider{height:1px;width:100%;background:linear-gradient(90deg,transparent,var(--edge),transparent);}
+
+  /* ---------- Color wheel ---------- */
+  .wheel-wrap{position:relative;width:260px;max-width:100%;margin:0 auto;}
+  #wheel{width:100%;aspect-ratio:1/1;border-radius:9999px;cursor:crosshair;touch-action:none;
+         user-select:none;box-shadow:0 0 0 1px rgba(255,255,255,.06),0 10px 40px -10px rgba(0,0,0,.8);}
+  .wheel-hole{position:absolute;width:26%;height:26%;left:37%;top:37%;border-radius:9999px;
+              border:1px solid rgba(255,255,255,.1);background:rgba(18,18,18,.4);pointer-events:none;}
+  #marker{position:absolute;width:20px;height:20px;border-radius:9999px;border:2px solid #fff;
+          transform:translate(-50%,-50%);box-shadow:0 2px 6px rgba(0,0,0,.5);pointer-events:none;transition:var(--trans);}
+  .base-row{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:16px;}
+  .base-sw{width:48px;height:48px;border-radius:12px;border:1px solid rgba(255,255,255,.1);}
+  .base-hex{font-size:18px;font-weight:600;letter-spacing:.05em;color:#fff;}
+  .base-cap{font-size:11px;color:var(--muted2);text-align:center;}
+  .eyedrop{position:relative;width:48px;height:48px;border-radius:12px;border:1px solid var(--edge);
+           background:var(--panel-soft);display:grid;place-items:center;color:#ccc;cursor:pointer;font-size:18px;}
+  .eyedrop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;}
+
+  /* ---------- Sliders ---------- */
+  .chan{margin-bottom:16px;}
+  .chan:last-child{margin-bottom:0;}
+  .chan-top{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;}
+  .chan-top b{color:#d4d4d4;font-weight:600;} .chan-top b span{color:var(--muted2);font-weight:400;}
+  .chan-val{color:var(--muted);}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:9999px;outline:none;cursor:pointer;}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:9999px;
+      background:#fff;border:2px solid #121212;box-shadow:0 2px 6px rgba(0,0,0,.5);transition:transform .12s;}
+  input[type=range]::-webkit-slider-thumb:active{transform:scale(1.15);}
+
+  .readouts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;}
+  .readout{border:1px solid var(--edge);background:var(--panel-soft);border-radius:12px;padding:8px 12px;}
+  .readout .lb{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted2);font-weight:600;}
+  .readout .vl{font-size:14px;color:#fff;}
+
+  .gamut{margin-top:12px;display:flex;gap:10px;align-items:flex-start;border:1px solid;border-radius:12px;
+         padding:10px 12px;font-size:12px;line-height:1.5;}
+  .gamut .g-ic{flex:0 0 auto;font-size:14px;}
+  .g-safe{border-color:rgba(16,185,129,.4);background:rgba(16,185,129,.1);color:#6ee7b7;}
+  .g-caution{border-color:rgba(245,158,11,.4);background:rgba(245,158,11,.1);color:#fcd34d;}
+  .g-out{border-color:rgba(244,63,94,.5);background:rgba(244,63,94,.1);color:#fda4af;}
+
+  /* ---------- Scheme buttons ---------- */
+  .scheme-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .scheme-btn{border:1px solid var(--edge);background:var(--panel-soft);border-radius:12px;padding:10px 12px;
+              text-align:left;cursor:pointer;transition:.15s;}
+  .scheme-btn:hover{border-color:#666;background:var(--panel);}
+  .scheme-btn.active{border-color:rgba(255,255,255,.4);background:rgba(255,255,255,.1);box-shadow:inset 0 1px 3px rgba(0,0,0,.3);}
+  .scheme-btn .th{display:block;font-size:14px;font-weight:600;color:#e5e5e5;}
+  .scheme-btn.active .th{color:#fff;}
+  .scheme-btn .en{display:block;font-size:11px;color:var(--muted2);}
+
+  .swatches{display:flex;gap:8px;margin-top:16px;border:1px solid var(--edge);border-radius:12px;padding:6px;}
+  .swatch{position:relative;height:64px;flex:1;border-radius:8px;cursor:pointer;overflow:hidden;transition:var(--trans);}
+  .swatch .sw-hex{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:9px;padding:2px;
+                  opacity:0;transition:.15s;background:rgba(0,0,0,.15);}
+  .swatch:hover .sw-hex{opacity:1;}
+
+  .apply-btn{margin-top:12px;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;
+             border:none;border-radius:12px;padding:12px 16px;font-size:14px;font-weight:600;color:#fff;cursor:pointer;
+             background:linear-gradient(90deg,#7c3aed,#10b981);box-shadow:0 8px 20px -6px rgba(88,28,135,.5);transition:.15s;}
+  .apply-btn:hover{filter:brightness(1.1);}
+  .apply-btn:active{transform:scale(.99);}
+
+  /* ---------- Role assignment ---------- */
+  .role-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+  .role-btn{border:1px solid var(--edge);border-radius:12px;padding:10px;text-align:center;cursor:pointer;
+            background:transparent;transition:.15s;}
+  .role-btn:hover{border-color:#666;}
+  .role-btn.active{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.3);}
+  .role-btn .r-sw{display:block;width:100%;height:32px;border-radius:6px;border:1px solid rgba(255,255,255,.1);margin-bottom:6px;}
+  .role-btn .r-th{display:block;font-size:12px;font-weight:600;color:#e5e5e5;}
+  .role-btn .r-hex{display:block;font-size:10px;color:var(--muted2);}
+  .role-hint{margin-top:8px;text-align:center;font-size:11px;color:var(--muted2);}
+  .role-hint b{color:#fff;font-weight:600;}
+
+  /* ---------- Preview ---------- */
+  .pv-head{display:flex;justify-content:space-between;align-items:flex-start;}
+  .pv-head h3{margin:0;font-size:14px;font-weight:700;color:#fff;}
+  .pv-head p{margin:2px 0 0;font-size:11px;color:var(--muted2);}
+  .legend{display:flex;gap:8px;}
+  .legend .chip{display:flex;align-items:center;gap:6px;border:1px solid var(--edge);background:var(--panel);
+                border-radius:9999px;padding:4px 10px;}
+  .legend .chip i{width:12px;height:12px;border-radius:9999px;transition:var(--trans);}
+  .legend .chip span{font-size:11px;color:var(--muted);}
+  .pv-grid{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:24px;}
+
+  .card{border:1px solid rgba(255,255,255,.1);border-radius:24px;overflow:hidden;box-shadow:0 20px 40px -12px rgba(0,0,0,.6);
+        display:flex;flex-direction:column;transition:var(--trans);}
+  .card-top{display:flex;align-items:center;justify-content:space-between;padding:20px;}
+  .card-brand{display:flex;align-items:center;gap:8px;font-weight:700;}
+  .card-badge{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;transition:var(--trans);font-size:18px;}
+  .card-mid{padding:0 20px 8px;}
+  .card-mid .kicker{font-size:11px;text-transform:uppercase;letter-spacing:.15em;opacity:.7;}
+  .card-mid h4{margin:4px 0 0;font-size:24px;font-weight:800;line-height:1.15;}
+  .card-inner{margin:12px 20px 20px;border-radius:16px;padding:16px;box-shadow:0 8px 16px -6px rgba(0,0,0,.4);transition:var(--trans);}
+  .card-price{display:flex;justify-content:space-between;align-items:flex-start;}
+  .card-price .p{font-size:20px;font-weight:700;} .card-price .cap{font-size:11px;opacity:.7;}
+  .card-price .rate{font-size:14px;font-weight:600;}
+  .buy{margin-top:16px;width:100%;border:none;border-radius:12px;padding:12px;font-size:14px;font-weight:700;
+       cursor:pointer;box-shadow:0 6px 14px -4px rgba(0,0,0,.4);transition:var(--trans);}
+  .card-foot{display:flex;justify-content:space-between;align-items:center;padding:0 20px 20px;font-size:14px;}
+  .card-foot .dots{display:flex;gap:6px;} .card-foot .dots i{width:8px;height:8px;border-radius:9999px;transition:var(--trans);}
+
+  .rightcol{display:flex;flex-direction:column;gap:24px;}
+  .poster{position:relative;flex:1;border:1px solid rgba(255,255,255,.1);border-radius:24px;padding:28px;overflow:hidden;
+          box-shadow:0 20px 40px -12px rgba(0,0,0,.6);transition:var(--trans);}
+  .poster .tag{display:inline-block;border-radius:9999px;padding:4px 12px;font-size:12px;font-weight:700;transition:var(--trans);}
+  .poster h4{margin:16px 0 0;font-size:36px;font-weight:900;line-height:1;letter-spacing:-.02em;}
+  .poster p{margin:12px 0 0;max-width:26ch;font-size:14px;opacity:.75;}
+  .poster .btns{margin-top:24px;display:flex;gap:8px;}
+  .poster .btns button{border-radius:8px;padding:8px 16px;font-size:14px;font-weight:700;cursor:pointer;transition:var(--trans);}
+  .poster .blob{position:absolute;bottom:-40px;right:-40px;width:160px;height:160px;border-radius:9999px;
+                opacity:.4;filter:blur(12px);pointer-events:none;transition:var(--trans);}
+  .uikit{border:1px solid rgba(255,255,255,.1);background:var(--panel);border-radius:24px;padding:20px;}
+  .uikit .lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:12px;}
+  .uikit .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;}
+  .pill{border-radius:9999px;padding:6px 14px;font-size:12px;font-weight:700;transition:var(--trans);border:2px solid transparent;}
+
+  /* ---------- Footer ---------- */
+  footer{border-top:1px solid rgba(51,51,51,.7);background:rgba(26,26,26,.8);padding:16px;}
+  footer p{margin:0;text-align:center;font-size:13px;color:var(--muted2);line-height:1.6;}
+  footer .sep{margin:0 8px;color:#444;}
+
+  /* ---------- Responsive ---------- */
+  @media (max-width:1024px){
+    main{flex-direction:column;padding:16px;gap:20px;}
+    .tools{width:100%;}
+    .head-mid{display:none;}
+    .pv-grid{grid-template-columns:1fr;}
+  }
+  @media (max-width:640px){
+    .head-chip{display:none;}
+    .brand h1 span{display:block;margin-left:0;}
+  }
+</style>
+</head>
+<body>
+  <!-- ============ HEADER ============ -->
+  <header>
+    <div class="head-in">
+      <div class="brand">
+        <div class="logo">⚗️</div>
+        <div>
+          <h1>ChromaLab <span>ห้องทดลองทฤษฎีสี</span></h1>
+          <p>Interactive Color Playground · หลักการใช้สี</p>
+        </div>
+      </div>
+      <div class="head-mid">พัฒนาระบบโดย นายพัชรกฤษฎิ์ เนื้อไม้</div>
+      <div class="head-chip"><span class="dot"></span><span>สาขาวิชาดิจิทัลกราฟิก</span></div>
+    </div>
+  </header>
+
+  <!-- ============ MAIN ============ -->
+  <main>
+    <!-- ---------- LEFT: TOOLS ---------- -->
+    <section class="tools">
+      <div class="tools-head">
+        <h2>🎛️ เครื่องมือควบคุมสี</h2>
+        <p>Tools · Left Panel</p>
+      </div>
+      <div class="tools-body">
+
+        <!-- 1) Color wheel -->
+        <div>
+          <div class="sec-title"><div class="sec-ic">🎨</div>
+            <div><h3>วงล้อสี</h3><p>Color Wheel · คลิกหรือลากเพื่อเลือกสีฐาน</p></div></div>
+          <div class="wheel-wrap">
+            <canvas id="wheel" width="260" height="260"></canvas>
+            <div class="wheel-hole"></div>
+            <div id="marker"></div>
+          </div>
+          <div class="base-row">
+            <div id="baseSwatch" class="base-sw trans"></div>
+            <div>
+              <div id="baseHexText" class="base-hex mono">#845EC2</div>
+              <div class="base-cap">สีฐานที่กำลังเลือก</div>
+            </div>
+            <label class="eyedrop">🖊️
+              <input type="color" id="eyedropper" value="#845EC2" />
+            </label>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- 2) RGB & CMYK -->
+        <div>
+          <div class="sec-title"><div class="sec-ic">🎚️</div>
+            <div><h3>RGB &amp; CMYK Simulator</h3><p>ปรับค่าแสง RGB แล้วดูค่า Hex + ตรวจขอบเขตการพิมพ์</p></div></div>
+          <div id="channels"></div>
+          <div class="readouts">
+            <div class="readout"><div class="lb">HEX</div><div id="hexReadout" class="vl mono">#845EC2</div></div>
+            <div class="readout"><div class="lb">CMYK</div><div id="cmykReadout" class="vl mono">–</div></div>
+          </div>
+          <div id="gamutBanner" class="gamut g-safe"><span class="g-ic">✅</span><span id="gamutMsg"></span></div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- 3) Scheme generator -->
+        <div>
+          <div class="sec-title"><div class="sec-ic">🪄</div>
+            <div><h3>สร้างชุดสีอัตโนมัติ</h3><p>Color Scheme Generator · เลือกหลักการจับคู่สี</p></div></div>
+          <div id="schemeGrid" class="scheme-grid"></div>
+          <div id="swatches" class="swatches"></div>
+          <button id="applyScheme" class="apply-btn">✨ ใช้ชุดสีนี้กับตัวอย่าง (Primary · Secondary · Accent)</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- 4) Role assignment -->
+        <div>
+          <div class="sec-title"><div class="sec-ic">🎯</div>
+            <div><h3>กำหนดบทบาทสี</h3><p>เลือกช่องที่จะแก้ แล้วคลิกสีจากชุดสีด้านบน</p></div></div>
+          <div id="roleGrid" class="role-grid"></div>
+          <p class="role-hint">กำลังแก้: <b id="activeRoleLabel">สีหลัก</b> — คลิกช่องสี/วงล้อ/สไลเดอร์ เพื่อกำหนดค่า</p>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ---------- RIGHT: PREVIEW ---------- -->
+    <section class="preview">
+      <div class="preview-body">
+        <div class="pv-head">
+          <div><h3>ตัวอย่างการใช้งานจริง</h3><p>Real-time Preview · ปรับสีด้านซ้ายแล้วดูผลทันที</p></div>
+          <div class="legend">
+            <div class="chip"><i data-bg="primary"></i><span>หลัก</span></div>
+            <div class="chip"><i data-bg="secondary"></i><span>รอง</span></div>
+            <div class="chip"><i data-bg="accent"></i><span>เน้น</span></div>
+          </div>
+        </div>
+
+        <div class="pv-grid">
+          <!-- App card -->
+          <div class="card trans" data-grad="primary">
+            <div class="card-top" data-fg="onPrimary">
+              <div class="card-brand">
+                <div class="card-badge trans" data-bg="accent" data-fg="onAccent">🛍️</div>
+                <span>Nova Store</span>
+              </div>
+              <span>🔔</span>
+            </div>
+            <div class="card-mid" data-fg="onPrimary">
+              <div class="kicker">สินค้าแนะนำประจำสัปดาห์</div>
+              <h4>หูฟังไร้สาย<br>Aura Pro Max</h4>
+            </div>
+            <div class="card-inner trans" data-bg="secondary" data-fg="onSecondary">
+              <div class="card-price">
+                <div><div class="cap">ราคาพิเศษ</div><div class="p">฿ 3,290</div></div>
+                <div class="rate">⭐ 4.9</div>
+              </div>
+              <button class="buy trans" data-bg="accent" data-fg="onAccent">▶ ซื้อเลย · Add to cart</button>
+            </div>
+            <div class="card-foot" data-fg="onPrimary">
+              <div>❤ 1.2k &nbsp; ✔ ของแท้</div>
+              <div class="dots"><i data-bg="accent"></i><i data-bg="secondary"></i><i data-bg="onPrimary" style="opacity:.4"></i></div>
+            </div>
+          </div>
+
+          <!-- Poster + UI kit -->
+          <div class="rightcol">
+            <div class="poster trans" data-bg="secondary" data-fg="onSecondary">
+              <span class="tag trans" data-bg="accent" data-fg="onAccent">NEW SEASON</span>
+              <h4>ทฤษฎีสี<br><span data-fg="primary">สร้างแบรนด์</span></h4>
+              <p>การเลือกใช้สีหลัก สีรอง และสีเน้นอย่างเหมาะสม ช่วยสื่อสารอารมณ์ของงานออกแบบได้ทันที</p>
+              <div class="btns">
+                <button class="trans" data-bg="primary" data-fg="onPrimary">เริ่มต้น</button>
+                <button class="trans" data-border="accent" data-fg="onSecondary" style="background:transparent;">เรียนรู้เพิ่ม</button>
+              </div>
+              <div class="blob trans" data-bg="accent"></div>
+            </div>
+            <div class="uikit">
+              <div class="lbl">องค์ประกอบ UI · Buttons &amp; Badges</div>
+              <div class="row">
+                <span class="pill trans" data-bg="primary" data-fg="onPrimary">Primary</span>
+                <span class="pill trans" data-bg="secondary" data-fg="onSecondary">Secondary</span>
+                <span class="pill trans" data-bg="accent" data-fg="onAccent">Accent</span>
+                <span class="pill trans" data-border="accent" data-fg="accent" style="background:transparent;">Outline</span>
+                <span class="pill trans" data-bg-soft="accent" data-fg="accent">Soft</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ FOOTER ============ -->
+  <footer>
+    <p>Digital Graphic Department, Tak Technical College
+      <span class="sep">|</span> พัฒนาโดย นายพัชรกฤษฎิ์ เนื้อไม้</p>
+  </footer>
+
+<script>
+/* ==================================================================
+   ChromaLab · โลจิกสีทั้งหมด (vanilla JS, ทำงาน offline 100%)
+================================================================== */
+const clamp=(v,mn=0,mx=255)=>Math.min(mx,Math.max(mn,v));
+const clampPct=v=>Math.min(100,Math.max(0,v));
+
+function hexToRgb(hex){
+  let c=hex.replace('#','');
+  if(c.length===3) c=c.split('').map(x=>x+x).join('');
+  const n=parseInt(c,16);
+  return {r:(n>>16)&255,g:(n>>8)&255,b:n&255};
+}
+function rgbToHex({r,g,b}){
+  const h=c=>clamp(Math.round(c)).toString(16).padStart(2,'0');
+  return ('#'+h(r)+h(g)+h(b)).toUpperCase();
+}
+function rgbToHsl({r,g,b}){
+  r/=255;g/=255;b/=255;
+  const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;
+  let h=0;
+  if(d!==0){
+    if(mx===r) h=((g-b)/d)%6;
+    else if(mx===g) h=(b-r)/d+2;
+    else h=(r-g)/d+4;
+  }
+  h=Math.round(h*60); if(h<0)h+=360;
+  const l=(mx+mn)/2;
+  const s=d===0?0:d/(1-Math.abs(2*l-1));
+  return {h,s:+(s*100).toFixed(1),l:+(l*100).toFixed(1)};
+}
+function hslToRgb({h,s,l}){
+  s/=100;l/=100;
+  const c=(1-Math.abs(2*l-1))*s;
+  const x=c*(1-Math.abs((h/60)%2-1));
+  const m=l-c/2; let r=0,g=0,b=0;
+  if(h<60)[r,g,b]=[c,x,0];
+  else if(h<120)[r,g,b]=[x,c,0];
+  else if(h<180)[r,g,b]=[0,c,x];
+  else if(h<240)[r,g,b]=[0,x,c];
+  else if(h<300)[r,g,b]=[x,0,c];
+  else[r,g,b]=[c,0,x];
+  return {r:Math.round((r+m)*255),g:Math.round((g+m)*255),b:Math.round((b+m)*255)};
+}
+const hexToHsl=h=>rgbToHsl(hexToRgb(h));
+const hslToHex=o=>rgbToHex(hslToRgb(o));
+
+function rgbToCmyk({r,g,b}){
+  const rr=r/255,gg=g/255,bb=b/255;
+  const k=1-Math.max(rr,gg,bb);
+  if(k===1) return {c:0,m:0,y:0,k:100};
+  return {
+    c:Math.round((1-rr-k)/(1-k)*100),
+    m:Math.round((1-gg-k)/(1-k)*100),
+    y:Math.round((1-bb-k)/(1-k)*100),
+    k:Math.round(k*100)
+  };
+}
+/* จำลอง CMYK gamut อย่างง่ายเพื่อการเรียนรู้ */
+function checkCmykGamut(rgb){
+  const {h,s,l}=rgbToHsl(rgb);
+  const inTricky=h>=90&&h<=260;
+  const veryVivid=s>=80&&l>=42&&l<=78;
+  const neon=s>=92&&l>=45&&l<=60;
+  let level='safe', msg='สีนี้อยู่ในขอบเขตการพิมพ์ CMYK (พิมพ์ได้ใกล้เคียงจอ)';
+  if(neon||(veryVivid&&inTricky)){
+    level='out';
+    msg='⚠️ สีนี้อาจอยู่นอกขอบเขต CMYK — เมื่อพิมพ์จริงจะดูหม่นและอิ่มตัวน้อยกว่าบนจอ';
+  }else if(s>=70&&l>=40&&l<=70){
+    level='caution';
+    msg='สีค่อนข้างสด — ควรตรวจ proof ก่อนพิมพ์จริง เพราะอาจเพี้ยนเล็กน้อย';
+  }
+  return {level,message:msg,cmyk:rgbToCmyk(rgb)};
+}
+const rotate=(h,d)=>((h+d)%360+360)%360;
+function generateScheme(baseHex,type){
+  const {h,s,l}=hexToHsl(baseHex);
+  switch(type){
+    case 'monochromatic': return [
+      hslToHex({h,s:clampPct(s*0.55),l:clampPct(l+28)}),
+      hslToHex({h,s,l:clampPct(l+12)}),
+      baseHex.toUpperCase(),
+      hslToHex({h,s,l:clampPct(l-14)}),
+      hslToHex({h,s:clampPct(s*0.8),l:clampPct(l-28)})];
+    case 'complementary': return [
+      hslToHex({h,s,l:clampPct(l+14)}),
+      baseHex.toUpperCase(),
+      hslToHex({h,s:clampPct(s*0.7),l:clampPct(l-18)}),
+      hslToHex({h:rotate(h,180),s,l}),
+      hslToHex({h:rotate(h,180),s,l:clampPct(l-16)})];
+    case 'analogous': return [
+      hslToHex({h:rotate(h,-60),s,l}),
+      hslToHex({h:rotate(h,-30),s,l}),
+      baseHex.toUpperCase(),
+      hslToHex({h:rotate(h,30),s,l}),
+      hslToHex({h:rotate(h,60),s,l})];
+    case 'triadic': return [
+      baseHex.toUpperCase(),
+      hslToHex({h,s:clampPct(s*0.65),l:clampPct(l+18)}),
+      hslToHex({h:rotate(h,120),s,l}),
+      hslToHex({h:rotate(h,240),s,l}),
+      hslToHex({h:rotate(h,120),s,l:clampPct(l-16)})];
+    default: return [baseHex.toUpperCase()];
+  }
+}
+function readableTextColor(hex){
+  const {r,g,b}=hexToRgb(hex);
+  return (0.299*r+0.587*g+0.114*b)/255>0.58?'#121212':'#ffffff';
+}
+
+const SCHEME_LABELS={
+  monochromatic:{th:'โทนสีเดียว',en:'Monochromatic',angle:'ปรับความสว่าง'},
+  complementary:{th:'สีคู่ตรงข้าม',en:'Complementary',angle:'180°'},
+  analogous:{th:'สีข้างเคียง',en:'Analogous',angle:'±30°'},
+  triadic:{th:'สีสามเส้า',en:'Triadic',angle:'120°'},
+};
+const ROLE_META={primary:{th:'สีหลัก'},secondary:{th:'สีรอง'},accent:{th:'สีเน้น'}};
+const CHANNELS=[
+  {key:'r',label:'R',th:'แดง',track:'linear-gradient(90deg,#000,#ff2d2d)'},
+  {key:'g',label:'G',th:'เขียว',track:'linear-gradient(90deg,#000,#2dff5a)'},
+  {key:'b',label:'B',th:'น้ำเงิน',track:'linear-gradient(90deg,#000,#2d6bff)'},
+];
+
+/* ==================== STATE ==================== */
+const state={
+  baseHex:'#845EC2',
+  roles:{primary:'#845EC2',secondary:'#2C2A4A',accent:'#00C9A7'},
+  activeRole:'primary',
+  schemeType:'complementary',
+};
+
+/* ==================== COLOR WHEEL ==================== */
+const SIZE=260, R=SIZE/2;
+const canvas=document.getElementById('wheel');
+const ctx=canvas.getContext('2d');
+(function drawWheel(){
+  const img=ctx.createImageData(SIZE,SIZE), d=img.data;
+  for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){
+    const dx=x-R,dy=y-R,dist=Math.sqrt(dx*dx+dy*dy),i=(y*SIZE+x)*4;
+    if(dist<=R){
+      let a=Math.atan2(dy,dx)*180/Math.PI; if(a<0)a+=360;
+      const sat=Math.min(100,dist/R*100);
+      const {r,g,b}=hslToRgb({h:a,s:sat,l:50});
+      d[i]=r;d[i+1]=g;d[i+2]=b;
+      d[i+3]=dist>R-1.5?255*(R-dist+1.5):255;
+    }else d[i+3]=0;
+  }
+  ctx.putImageData(img,0,0);
+})();
+function pickFromEvent(e){
+  const rect=canvas.getBoundingClientRect();
+  const x=(e.clientX-rect.left)*(SIZE/rect.width);
+  const y=(e.clientY-rect.top)*(SIZE/rect.height);
+  const dx=x-R,dy=y-R,dist=Math.sqrt(dx*dx+dy*dy);
+  if(dist>R)return;
+  let a=Math.atan2(dy,dx)*180/Math.PI; if(a<0)a+=360;
+  const sat=Math.min(100,dist/R*100);
+  setBase(hslToHex({h:Math.round(a),s:Math.round(sat),l:50}));
+}
+canvas.addEventListener('pointerdown',e=>{
+  pickFromEvent(e);
+  const mv=ev=>pickFromEvent(ev);
+  const up=()=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);};
+  window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);
+});
+
+/* ==================== BUILD STATIC CONTROLS ==================== */
+// RGB sliders
+const channelsEl=document.getElementById('channels');
+CHANNELS.forEach(ch=>{
+  const wrap=document.createElement('div'); wrap.className='chan';
+  wrap.innerHTML=`<div class="chan-top"><b>${ch.label} <span>(${ch.th})</span></b><span class="chan-val" id="val-${ch.key}">0</span></div>`;
+  const inp=document.createElement('input');
+  inp.type='range';inp.min=0;inp.max=255;inp.id='slider-'+ch.key;inp.style.background=ch.track;
+  inp.addEventListener('input',()=>{
+    const rgb=hexToRgb(state.baseHex); rgb[ch.key]=+inp.value; setBase(rgbToHex(rgb));
+  });
+  wrap.appendChild(inp); channelsEl.appendChild(wrap);
+});
+// Scheme buttons
+const schemeGrid=document.getElementById('schemeGrid');
+Object.entries(SCHEME_LABELS).forEach(([key,m])=>{
+  const b=document.createElement('button'); b.className='scheme-btn'; b.dataset.scheme=key;
+  b.innerHTML=`<span class="th">${m.th}</span><span class="en">${m.en} · ${m.angle}</span>`;
+  b.addEventListener('click',()=>{state.schemeType=key; render();});
+  schemeGrid.appendChild(b);
+});
+// Role buttons
+const roleGrid=document.getElementById('roleGrid');
+Object.entries(ROLE_META).forEach(([key,m])=>{
+  const b=document.createElement('button'); b.className='role-btn'; b.dataset.role=key;
+  b.innerHTML=`<span class="r-sw" id="rsw-${key}"></span><span class="r-th">${m.th}</span><span class="r-hex mono" id="rhex-${key}"></span>`;
+  b.addEventListener('click',()=>{state.activeRole=key; render();});
+  roleGrid.appendChild(b);
+});
+// Eyedropper
+document.getElementById('eyedropper').addEventListener('input',e=>setBase(e.target.value.toUpperCase()));
+// Apply scheme
+document.getElementById('applyScheme').addEventListener('click',()=>{
+  const s=generateScheme(state.baseHex,state.schemeType);
+  state.roles={
+    primary:(s[Math.min(2,s.length-1)]).toUpperCase(),
+    secondary:s[0].toUpperCase(),
+    accent:s[s.length-1].toUpperCase(),
+  };
+  render();
+});
+
+/* ==================== ACTIONS ==================== */
+function setBase(hex){
+  const v=hex.toUpperCase();
+  state.baseHex=v;
+  state.roles[state.activeRole]=v; // อัปเดตบทบาทที่กำลังเลือกทันที (เรียลไทม์)
+  render();
+}
+function assign(hex){ setBase(hex); }
+
+/* ==================== RENDER ==================== */
+function render(){
+  const base=state.baseHex, rgb=hexToRgb(base);
+  // wheel marker
+  const {h,s}=hexToHsl(base);
+  const mr=s/100*R, rad=h*Math.PI/180;
+  const mx=R+mr*Math.cos(rad), my=R+mr*Math.sin(rad);
+  const marker=document.getElementById('marker');
+  marker.style.left=(mx/SIZE*100)+'%'; marker.style.top=(my/SIZE*100)+'%'; marker.style.background=base;
+  // base display
+  document.getElementById('baseSwatch').style.background=base;
+  document.getElementById('baseHexText').textContent=base;
+  document.getElementById('eyedropper').value=base;
+  // sliders
+  CHANNELS.forEach(ch=>{
+    document.getElementById('slider-'+ch.key).value=rgb[ch.key];
+    document.getElementById('val-'+ch.key).textContent=rgb[ch.key];
+  });
+  // readouts + gamut
+  document.getElementById('hexReadout').textContent=base;
+  const g=checkCmykGamut(rgb);
+  document.getElementById('cmykReadout').textContent=`${g.cmyk.c} · ${g.cmyk.m} · ${g.cmyk.y} · ${g.cmyk.k}`;
+  const gb=document.getElementById('gamutBanner');
+  gb.className='gamut '+(g.level==='safe'?'g-safe':g.level==='caution'?'g-caution':'g-out');
+  gb.querySelector('.g-ic').textContent=g.level==='safe'?'✅':g.level==='caution'?'ℹ️':'⚠️';
+  document.getElementById('gamutMsg').textContent=g.message;
+  // scheme active + swatches
+  document.querySelectorAll('.scheme-btn').forEach(b=>b.classList.toggle('active',b.dataset.scheme===state.schemeType));
+  const scheme=generateScheme(base,state.schemeType);
+  const sw=document.getElementById('swatches'); sw.innerHTML='';
+  scheme.forEach(hex=>{
+    const el=document.createElement('button'); el.className='swatch'; el.style.background=hex;
+    el.title=`คลิกเพื่อกำหนดให้ ${ROLE_META[state.activeRole].th} · ${hex}`;
+    el.innerHTML=`<span class="sw-hex mono" style="color:${readableTextColor(hex)}">${hex}</span>`;
+    el.addEventListener('click',()=>assign(hex));
+    sw.appendChild(el);
+  });
+  // roles
+  Object.keys(ROLE_META).forEach(k=>{
+    document.getElementById('rsw-'+k).style.background=state.roles[k];
+    document.getElementById('rhex-'+k).textContent=state.roles[k];
+  });
+  document.querySelectorAll('.role-btn').forEach(b=>b.classList.toggle('active',b.dataset.role===state.activeRole));
+  document.getElementById('activeRoleLabel').textContent=ROLE_META[state.activeRole].th;
+  // preview
+  updatePreview();
+}
+
+function updatePreview(){
+  const {primary,secondary,accent}=state.roles;
+  const pHsl=hexToHsl(primary);
+  const cmap={
+    primary,secondary,accent,
+    onPrimary:readableTextColor(primary),
+    onSecondary:readableTextColor(secondary),
+    onAccent:readableTextColor(accent),
+    primaryDeep:hslToHex({h:pHsl.h,s:pHsl.s,l:Math.max(6,pHsl.l-24)}),
+  };
+  document.querySelectorAll('[data-bg]').forEach(el=>el.style.backgroundColor=cmap[el.dataset.bg]);
+  document.querySelectorAll('[data-fg]').forEach(el=>el.style.color=cmap[el.dataset.fg]);
+  document.querySelectorAll('[data-border]').forEach(el=>el.style.borderColor=cmap[el.dataset.border]);
+  document.querySelectorAll('[data-grad]').forEach(el=>{
+    el.style.background=`linear-gradient(160deg, ${cmap[el.dataset.grad]}, ${cmap.primaryDeep})`;
+  });
+  document.querySelectorAll('[data-bg-soft]').forEach(el=>el.style.backgroundColor=cmap[el.dataset['bgSoft']]+'22');
+}
+
+render();
+</script>
+</body>
+</html>
